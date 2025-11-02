@@ -16,10 +16,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
 import java.awt.*;
 
 
 public class ArmorHudElement extends HUDElement {
+
+    private boolean inEditor = false;
 
     public ArmorHudConfig config = new ArmorHudConfig();
 
@@ -41,6 +45,15 @@ public class ArmorHudElement extends HUDElement {
             ItemStack leggings = inv.getArmor(1);
             ItemStack boots = inv.getArmor(0);
 
+            boolean armorEmpty = (helmet.isEmpty() && chest.isEmpty() && leggings.isEmpty() && boots.isEmpty());
+
+            if (armorEmpty && inEditor) {
+                helmet = new ItemStack(Items.DIAMOND_HELMET);
+                chest = new ItemStack(Items.DIAMOND_CHESTPLATE);
+                leggings = new ItemStack(Items.DIAMOND_LEGGINGS);
+                boots = new ItemStack(Items.DIAMOND_BOOTS);
+            }
+
             graphics.renderItem(helmet, x + 2, y + 2);
             graphics.renderItem(chest, x + 2, y + 2 + distance);
             graphics.renderItem(leggings, x + 2, y + 2 + distance*2);
@@ -51,11 +64,15 @@ public class ArmorHudElement extends HUDElement {
             graphics.drawString(mc.font, getDurabilityString(leggings), x + 20, y + 6 + distance*2, 0xffffffff);
             graphics.drawString(mc.font, getDurabilityString(boots), x + 20, y + 6 + distance*3, 0xffffffff);
 
+            if (!armorEmpty || inEditor) {
+                int argb = (config.bgColor.getAlpha() << 24) | (config.bgColor.getRed() << 16) | (config.bgColor.getGreen() << 8) | config.bgColor.getBlue();
+
+                graphics.fill(x, y, x + width, y + height, argb);
+
+            }
+
         }
 
-        int argb = (config.bgColor.getAlpha() << 24) | (config.bgColor.getRed() << 16) | (config.bgColor.getGreen() << 8) | config.bgColor.getBlue();
-
-        graphics.fill(x, y, x + width, y + height, argb);
 
     }
 
@@ -95,6 +112,16 @@ public class ArmorHudElement extends HUDElement {
         }
 
 
+    }
+
+    @Override
+    public void editorClosed() {
+        inEditor = false;
+    }
+
+    @Override
+    public void editorOpened() {
+        inEditor = true;
     }
 
     @Override
