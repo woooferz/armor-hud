@@ -1,33 +1,152 @@
 package dev.wooferz.armorhud.element;
 
+import dev.isxander.yacl3.api.Option;
+import dev.isxander.yacl3.api.OptionGroup;
+import dev.isxander.yacl3.api.controller.ColorControllerBuilder;
+import dev.isxander.yacl3.impl.controller.TickBoxControllerBuilderImpl;
 import dev.wooferz.armorhud.ArmorHud;
+import dev.wooferz.armorhud.config.ArmorHudConfig;
 import dev.wooferz.hudlib.HudAnchor;
+import dev.wooferz.hudlib.hud.HUDConfig;
 import dev.wooferz.hudlib.hud.HUDElement;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import java.awt.*;
+
 
 public class ArmorHudElement extends HUDElement {
+
+    public ArmorHudConfig config = new ArmorHudConfig();
+
     public ArmorHudElement() {
-        super("Armor HUD", 10, 0, 30, 58, 1, ArmorHud.MOD_ID, "armor-hud", HudAnchor.HorizontalAnchor.RIGHT, HudAnchor.VerticalAnchor.MIDDLE);
+        super("Armor HUD", 10, 0, 48, 70, 1, ArmorHud.MOD_ID, "armor-hud", HudAnchor.HorizontalAnchor.RIGHT, HudAnchor.VerticalAnchor.MIDDLE);
     }
     @Override
     public void render(int x, int y, int width, int height, GuiGraphics graphics, float v) {
 
         Minecraft mc = Minecraft.getInstance();
 
+        int distance = 17;
+
         if (mc.player != null) {
             Inventory inv = mc.player.getInventory();
 
-            graphics.renderItem(new ItemStack(Items.IRON_HELMET), x + 1, y + 1);
-            graphics.renderItem(new ItemStack(Items.IRON_CHESTPLATE), x + 1, y + 1 + 15);
-            graphics.renderItem(new ItemStack(Items.IRON_LEGGINGS), x + 1, y + 1 + 15*2);
-            graphics.renderItem(new ItemStack(Items.IRON_BOOTS), x + 1, y + 1 + 15*3);
+            ItemStack helmet = inv.getArmor(3);
+            ItemStack chest = inv.getArmor(2);
+            ItemStack leggings = inv.getArmor(1);
+            ItemStack boots = inv.getArmor(0);
+
+            graphics.renderItem(helmet, x + 2, y + 2);
+            graphics.renderItem(chest, x + 2, y + 2 + distance);
+            graphics.renderItem(leggings, x + 2, y + 2 + distance*2);
+            graphics.renderItem(boots, x + 2, y + 2 + distance*3);
+
+            graphics.drawString(mc.font, getDurabilityString(helmet), x + 20, y + 6, 0xffffffff);
+            graphics.drawString(mc.font, getDurabilityString(chest), x + 20, y + 6 + distance, 0xffffffff);
+            graphics.drawString(mc.font, getDurabilityString(leggings), x + 20, y + 6 + distance*2, 0xffffffff);
+            graphics.drawString(mc.font, getDurabilityString(boots), x + 20, y + 6 + distance*3, 0xffffffff);
 
         }
 
+        int argb = (config.bgColor.getAlpha() << 24) | (config.bgColor.getRed() << 16) | (config.bgColor.getGreen() << 8) | config.bgColor.getBlue();
+
+        graphics.fill(x, y, x + width, y + height, argb);
+
+    }
+
+    private Component getDurabilityString(ItemStack item) {
+        if (item.isDamageableItem()) {
+
+            int maxDurability = item.getMaxDamage();
+            int durability = maxDurability - item.getDamageValue();
+            Integer percentage = Integer.valueOf((int) (((float) durability) / ((float) maxDurability) * 100));
+
+            ChatFormatting color;
+            Integer color2 = null;
+            if (config.durabilityColor) {
+                color = ChatFormatting.DARK_GREEN;
+                if (percentage < 20) {
+                    color = ChatFormatting.RED;
+                } else if (percentage < 50) {
+                    color = ChatFormatting.YELLOW;
+                } else if (percentage < 80) {
+                    color = ChatFormatting.GREEN;
+                }
+            } else {
+                color = ChatFormatting.WHITE;
+                color2 = (config.color.getAlpha() << 24) | (config.color.getRed() << 16) | (config.color.getGreen() << 8) | config.color.getBlue();
+            }
+
+
+            Component component = Component.literal(percentage.toString() + "%").withStyle(color);
+            if (color2 != null) {
+                component = component.copy().withStyle(Style.EMPTY.withColor(color2));
+            }
+
+            return component;
+
+        } else {
+            return Component.empty();
+        }
+
+
+    }
+
+    @Override
+    public Class<?> getConfigType() {
+        return ArmorHudConfig.class;
+    }
+
+    @Override
+    public HUDConfig getConfig() {
+        return config;
+    }
+
+    @Override
+    public void setConfig(HUDConfig config) {
+        if (config != null) {
+            if (config instanceof ArmorHudConfig) {
+                this.config = (ArmorHudConfig) config;
+            }
+        }
+    }
+
+    @Override
+    public OptionGroup generateConfig() {
+        OptionGroup optionGroup = OptionGroup.createBuilder()
+                .name(Component.literal(displayName))
+                .option(Option.<Boolean>createBuilder()
+                        .name(Component.literal("Durability Color"))
+                        .binding(false,
+                                () -> config.durabilityColor,
+                                value -> config.durabilityColor = value)
+                        .controller(TickBoxControllerBuilderImpl::new)
+                        .build())
+                .option(Option.<Color>createBuilder()
+                        .name(Component.literal("Text Color"))
+                        .binding(Color.WHITE,
+                                () -> config.color,
+                                newColor -> config.color = newColor)
+                        .controller(ColorControllerBuilder::create)
+                        .build()
+                )
+                .option(Option.<Color>createBuilder()
+                        .name(Component.literal("Background Color"))
+                        .binding(new Color(0x99000000, true),
+                                () -> config.bgColor,
+                                newColor -> config.bgColor = newColor)
+                        .controller(opt -> ColorControllerBuilder.create(opt)
+                                .allowAlpha(true))
+                        .build()
+                )
+                .build();
+
+        return optionGroup;
     }
 
 }
