@@ -8,4 +8,6 @@ public class ArmorHudConfig extends HUDConfig {
     public Boolean durabilityColor = false;
     public Color color = Color.WHITE;
     public Color bgColor = new Color(0x99000000, true);
+    public Boolean chroma = false;
+    public Boolean compactDisplay = false;
 }

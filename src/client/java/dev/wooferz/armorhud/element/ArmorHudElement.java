@@ -9,6 +9,7 @@ import dev.wooferz.armorhud.config.ArmorHudConfig;
 import dev.wooferz.hudlib.HudAnchor;
 import dev.wooferz.hudlib.hud.HUDConfig;
 import dev.wooferz.hudlib.hud.HUDElement;
+import dev.wooferz.hudlib.utils.TextUtils;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.Minecraft;
@@ -54,20 +55,37 @@ public class ArmorHudElement extends HUDElement {
                 boots = new ItemStack(Items.DIAMOND_BOOTS);
             }
 
-            graphics.renderItem(helmet, x + 2, y + 2);
-            graphics.renderItem(chest, x + 2, y + 2 + distance);
-            graphics.renderItem(leggings, x + 2, y + 2 + distance*2);
-            graphics.renderItem(boots, x + 2, y + 2 + distance*3);
+            ItemStack[] armor = {helmet, chest, leggings, boots};
 
-            graphics.drawString(mc.font, getDurabilityString(helmet), x + 20, y + 6, 0xffffffff);
-            graphics.drawString(mc.font, getDurabilityString(chest), x + 20, y + 6 + distance, 0xffffffff);
-            graphics.drawString(mc.font, getDurabilityString(leggings), x + 20, y + 6 + distance*2, 0xffffffff);
-            graphics.drawString(mc.font, getDurabilityString(boots), x + 20, y + 6 + distance*3, 0xffffffff);
+            int actualY = 0;
+            int heightNegate = 0;
+            for (int i = 0; i < armor.length; i++) {
+                int itemX = x+2;
+                int itemY = y + 2 + distance*actualY;
+
+                int textX = x + 20;
+                int textY = y + 6 + distance*actualY;
+
+                graphics.renderItem(armor[i], itemX, itemY);
+
+                if (config.chroma) {
+                    TextUtils.drawText(graphics, mc.font, getDurabilityString(armor[i]).getString(), textX, textY, 0x000000, true, false, true);
+                } else {
+                    graphics.drawString(mc.font, getDurabilityString(armor[i]), textX, textY, 0xffffffff);
+                }
+
+                if (!config.compactDisplay || !armor[i].isEmpty()) {
+                    actualY += 1;
+                }
+                if (config.compactDisplay && armor[i].isEmpty()) {
+                    heightNegate += distance;
+                }
+            }
 
             if (!armorEmpty || inEditor) {
                 int argb = (config.bgColor.getAlpha() << 24) | (config.bgColor.getRed() << 16) | (config.bgColor.getGreen() << 8) | config.bgColor.getBlue();
 
-                graphics.fill(x, y, x + width, y + height, argb);
+                graphics.fill(x, y, x + width, y + height - heightNegate, argb);
 
             }
 
@@ -171,6 +189,23 @@ public class ArmorHudElement extends HUDElement {
                                 .allowAlpha(true))
                         .build()
                 )
+                .option(Option.<Boolean>createBuilder()
+                                .name(Component.literal("Chroma"))
+                                .binding(
+                                        false,
+                                        () -> config.chroma,
+                                        newValue -> config.chroma = newValue
+                                )
+                                .controller(TickBoxControllerBuilderImpl::new)
+                                .build()
+                )
+                .option(Option.<Boolean>createBuilder()
+                        .name(Component.literal("Compact Display"))
+                        .binding(false,
+                                () -> config.compactDisplay,
+                                value -> config.compactDisplay = value)
+                        .controller(TickBoxControllerBuilderImpl::new)
+                        .build())
                 .build();
 
         return optionGroup;
