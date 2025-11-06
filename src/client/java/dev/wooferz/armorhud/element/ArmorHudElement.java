@@ -3,8 +3,10 @@ package dev.wooferz.armorhud.element;
 import dev.isxander.yacl3.api.Option;
 import dev.isxander.yacl3.api.OptionGroup;
 import dev.isxander.yacl3.api.controller.ColorControllerBuilder;
+import dev.isxander.yacl3.api.controller.EnumControllerBuilder;
 import dev.isxander.yacl3.impl.controller.TickBoxControllerBuilderImpl;
 import dev.wooferz.armorhud.ArmorHud;
+import dev.wooferz.armorhud.config.ArmorHudAnchor;
 import dev.wooferz.armorhud.config.ArmorHudConfig;
 import dev.wooferz.hudlib.HudAnchor;
 import dev.wooferz.hudlib.hud.HUDConfig;
@@ -57,27 +59,40 @@ public class ArmorHudElement extends HUDElement {
 
             ItemStack[] armor = {helmet, chest, leggings, boots};
 
+            int armourAmount = 0;
+            for (ItemStack itemStack : armor) {
+                if (!itemStack.isEmpty()) {
+                    armourAmount++;
+                }
+            }
+            int startY = 0;
+            if (config.compactAnchor == ArmorHudAnchor.BOTTOM) {
+                startY = 70 - (armourAmount*distance+2);
+            } else if (config.compactAnchor == ArmorHudAnchor.MIDDLE) {
+                startY = 35 - (armourAmount*distance+2)/2;
+            }
+
             int actualY = 0;
             int heightNegate = 0;
-            for (int i = 0; i < armor.length; i++) {
-                int itemX = x+2;
-                int itemY = y + 2 + distance*actualY;
+            for (ItemStack itemStack : armor) {
+                int itemX = x + 2;
+                int itemY = y + 2 + distance * actualY;
 
                 int textX = x + 20;
-                int textY = y + 6 + distance*actualY;
+                int textY = y + 6 + distance * actualY;
 
-                graphics.renderItem(armor[i], itemX, itemY);
+                graphics.renderItem(itemStack, itemX, startY+itemY);
 
                 if (config.chroma) {
-                    TextUtils.drawText(graphics, mc.font, getDurabilityString(armor[i]).getString(), textX, textY, 0x000000, true, false, true);
+                    TextUtils.drawText(graphics, mc.font, getDurabilityString(itemStack).getString(), textX, startY+textY, 0x000000, true, false, true);
                 } else {
-                    graphics.drawString(mc.font, getDurabilityString(armor[i]), textX, textY, 0xffffffff);
+                    graphics.drawString(mc.font, getDurabilityString(itemStack), textX, startY+textY, 0xffffffff);
                 }
 
-                if (!config.compactDisplay || !armor[i].isEmpty()) {
+                if (!config.compactDisplay || !itemStack.isEmpty()) {
                     actualY += 1;
                 }
-                if (config.compactDisplay && armor[i].isEmpty()) {
+                if (config.compactDisplay && itemStack.isEmpty()) {
                     heightNegate += distance;
                 }
             }
@@ -85,7 +100,7 @@ public class ArmorHudElement extends HUDElement {
             if (!armorEmpty || inEditor) {
                 int argb = (config.bgColor.getAlpha() << 24) | (config.bgColor.getRed() << 16) | (config.bgColor.getGreen() << 8) | config.bgColor.getBlue();
 
-                graphics.fill(x, y, x + width, y + height - heightNegate, argb);
+                graphics.fill(x, startY+y, x + width, startY+(y + height - heightNegate), argb);
 
             }
 
@@ -116,9 +131,12 @@ public class ArmorHudElement extends HUDElement {
                 color = ChatFormatting.WHITE;
                 color2 = (config.color.getAlpha() << 24) | (config.color.getRed() << 16) | (config.color.getGreen() << 8) | config.color.getBlue();
             }
+            String text = percentage.toString() + "%";
+            if (config.durabilityValue) {
+                text = String.valueOf(durability);
+            }
 
-
-            Component component = Component.literal(percentage.toString() + "%").withStyle(color);
+            Component component = Component.literal(text).withStyle(color);
             if (color2 != null) {
                 component = component.copy().withStyle(Style.EMPTY.withColor(color2));
             }
@@ -200,11 +218,27 @@ public class ArmorHudElement extends HUDElement {
                                 .build()
                 )
                 .option(Option.<Boolean>createBuilder()
+                        .name(Component.literal("Durability Value"))
+                        .binding(false,
+                                () -> config.durabilityValue,
+                                value -> config.durabilityValue = value)
+                        .controller(TickBoxControllerBuilderImpl::new)
+                        .build())
+                .option(Option.<Boolean>createBuilder()
                         .name(Component.literal("Compact Display"))
                         .binding(false,
                                 () -> config.compactDisplay,
                                 value -> config.compactDisplay = value)
                         .controller(TickBoxControllerBuilderImpl::new)
+                        .build())
+                .option(Option.<ArmorHudAnchor>createBuilder()
+                        .name(Component.literal("Compact Display Anchor"))
+                        .binding(ArmorHudAnchor.TOP,
+                                () -> config.compactAnchor,
+                                value -> config.compactAnchor = value)
+                        .controller(opt -> EnumControllerBuilder.create(opt)
+                                .enumClass(ArmorHudAnchor.class)
+                        )
                         .build())
                 .build();
 
