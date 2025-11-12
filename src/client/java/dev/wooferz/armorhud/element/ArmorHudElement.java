@@ -43,10 +43,10 @@ public class ArmorHudElement extends HUDElement {
         if (mc.player != null) {
             Inventory inv = mc.player.getInventory();
 
-            ItemStack helmet = inv.getArmor(3);
-            ItemStack chest = inv.getArmor(2);
-            ItemStack leggings = inv.getArmor(1);
-            ItemStack boots = inv.getArmor(0);
+            ItemStack helmet = inv.getItem(39);
+            ItemStack chest = inv.getItem(38);
+            ItemStack leggings = inv.getItem(37);
+            ItemStack boots = inv.getItem(36);
 
             boolean armorEmpty = (helmet.isEmpty() && chest.isEmpty() && leggings.isEmpty() && boots.isEmpty());
 
