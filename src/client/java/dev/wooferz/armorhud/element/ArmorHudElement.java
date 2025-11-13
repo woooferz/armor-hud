@@ -72,8 +72,20 @@ public class ArmorHudElement extends HUDElement {
                 startY = 35 - (armourAmount*distance+2)/2;
             }
 
-            int actualY = 0;
             int heightNegate = 0;
+            for (ItemStack itemStack : armor) {
+                if (config.compactDisplay && itemStack.isEmpty()) {
+                    heightNegate += distance;
+                }
+            }
+            if (!armorEmpty || inEditor) {
+                int argb = (config.bgColor.getAlpha() << 24) | (config.bgColor.getRed() << 16) | (config.bgColor.getGreen() << 8) | config.bgColor.getBlue();
+
+                graphics.fill(x, startY+y, x + width, startY+(y + height - heightNegate), argb);
+
+            }
+
+            int actualY = 0;
             for (ItemStack itemStack : armor) {
                 int itemX = x + 2;
                 int itemY = y + 2 + distance * actualY;
@@ -92,17 +104,10 @@ public class ArmorHudElement extends HUDElement {
                 if (!config.compactDisplay || !itemStack.isEmpty()) {
                     actualY += 1;
                 }
-                if (config.compactDisplay && itemStack.isEmpty()) {
-                    heightNegate += distance;
-                }
-            }
-
-            if (!armorEmpty || inEditor) {
-                int argb = (config.bgColor.getAlpha() << 24) | (config.bgColor.getRed() << 16) | (config.bgColor.getGreen() << 8) | config.bgColor.getBlue();
-
-                graphics.fill(x, startY+y, x + width, startY+(y + height - heightNegate), argb);
 
             }
+
+
 
         }
 
