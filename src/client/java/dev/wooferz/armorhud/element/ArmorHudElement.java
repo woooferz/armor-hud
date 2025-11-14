@@ -66,11 +66,14 @@ public class ArmorHudElement extends HUDElement {
                 }
             }
             int startY = 0;
-            if (config.compactAnchor == ArmorHudAnchor.BOTTOM) {
-                startY = 70 - (armourAmount*distance+2);
-            } else if (config.compactAnchor == ArmorHudAnchor.MIDDLE) {
-                startY = 35 - (armourAmount*distance+2)/2;
+            if (config.compactDisplay) {
+                if (config.compactAnchor == ArmorHudAnchor.BOTTOM) {
+                    startY = 70 - (armourAmount * distance + 2);
+                } else if (config.compactAnchor == ArmorHudAnchor.MIDDLE) {
+                    startY = 35 - (armourAmount * distance + 2) / 2;
+                }
             }
+
 
             int actualY = 0;
             int heightNegate = 0;
